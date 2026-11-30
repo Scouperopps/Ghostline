@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Ghostline
@@ -19,6 +20,18 @@ namespace Ghostline
         [SerializeField] private Slider musicSlider;
         [SerializeField] private Slider sfxSlider;
 
+        private void OnEnable()
+        {
+            if (flowController != null)
+            {
+                flowController.PauseStateChanged += HandlePauseStateChanged;
+                flowController.GameOverTriggered += HandleGameOverTriggered;
+                flowController.VictoryTriggered += HandleVictoryTriggered;
+            }
+            if (sectorProgression != null) sectorProgression.FragmentProgressUpdated += UpdateFragmentProgress;
+            BlindSlider(musicSlider, "MusicVolume", audioController != null ? audioController.SetMusicVolume : null);
+            BlindSlider(sfxSlider, "SfxVolume", audioController != null ? audioController.SetSfxVolume : null);
+        }
         private void OnDisable()
         {
             if (flowController != null)
@@ -28,8 +41,15 @@ namespace Ghostline
                 flowController.VictoryTriggered -= HandleVictoryTriggered;
             }
             if (sectorProgression != null) sectorProgression.FragmentProgressUpdated -= UpdateFragmentProgress;
-            if (musicSlider != null && audioController != null) musicSlider.onValueChanged.RemoveListener(audioController.SetMusicVolume);
-            if (sfxSlider != null && audioController != null) sfxSlider.onValueChanged.RemoveListener(audioController.SetSfxVolume);
+            if (musicSlider != null) musicSlider.onValueChanged.RemoveAllListeners();
+            if (sfxSlider != null) sfxSlider.onValueChanged.RemoveAllListeners();
+        }
+
+        private void BlindSlider(Slider slider, string prefsKey, UnityEngine.Events.UnityAction<float>callback)
+        {
+            if (slider == null) return;
+            slider.SetValueWithoutNotify(PlayerPrefs.GetFloat(prefsKey, 0.8f));
+            if (callback != null) slider.onValueChanged.AddListener(callback);
         }
 
         public void OpenSettingsPanel() => SetPanelActive(settingsPanel, true);
@@ -48,10 +68,20 @@ namespace Ghostline
 
         private void SetPanelActive(GameObject targetPanel, bool active)
         {
-            if (mainMenuPanel != null && targetPanel == settingsPanel) mainMenuPanel.SetActive(!active);
-            if (mainMenuPanel != null && targetPanel == creditsPanel) mainMenuPanel.SetActive(!active);
-            if (hudPanel != null && targetPanel == pausePanel) hudPanel.SetActive(!active);
-            if (targetPanel != null) targetPanel.SetActive(!active);
+            bool isSubMenu = targetPanel == settingsPanel || targetPanel == creditsPanel;
+            if (mainMenuPanel != null && isSubMenu) mainMenuPanel.SetActive(!active);
+            if (hudPanel != null && (targetPanel == pausePanel || targetPanel == gameOverPanel)) hudPanel.SetActive(!active);
+            if (targetPanel == null) return;
+            targetPanel.SetActive(active);
+            if (active) SelectFirstButton(targetPanel);
+            else if (isSubMenu) SelectFirstButton(mainMenuPanel);
+        }
+
+        private void SelectFirstButton(GameObject panel)
+        {
+            if (panel == null || EventSystem.current == null) return;
+            Selectable first = panel.GetComponentInChildren<Selectable>();
+            if (first != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
         }
     }
 }
