@@ -66,18 +66,17 @@ namespace Ghostline
         public void ReceiveDamage(float damageAmount)
         {if (isPaused || isGuarding || currentHealth <= 0f) return;
             currentHealth = Mathf.Max(0f, currentHealth - damageAmount);
-            HealthChanged?.Invoke(currentHealth - maxHealth);
+            HealthChanged?.Invoke(currentHealth / maxHealth);
             if (currentHealth <= 0f) PlayerDefeated?.Invoke();}
         private void FireBeamWeapon()
         {nextFireTime = Time.time + beamCooldown;
-            Vector3 origin = aimOrigin != null ? aimOrigin.forward : transform.forward;
-            Vector3 direction = aimOrigin != null ? aimOrigin.forward : transform.forward;
-            Vector3 endPoint = origin + direction * beamRange;
+            Transform muzzle = aimOrigin != null ? aimOrigin : transform;
+            Vector3 origin = muzzle.position;
+            Vector3 direction = muzzle.forward;
+            Vector3 endPoint = origin + direction * beamDamage;
             if (Physics.Raycast(origin, direction, out RaycastHit hitInfo, beamRange))
-            {
-                endPoint = hitInfo.point;
-                if (hitInfo.collider.TryGetComponent(out IDamageReceiver target)) target.ReceiveDamage(beamDamage);
-            }
+            {endPoint = hitInfo.point;
+            if (hitInfo.collider.TryGetComponent(out IDamageReceiver target)) target.ReceiveDamage(beamDamage);}
             StartCoroutine(RenderBeamRoutine(origin, endPoint));}
         private IEnumerator PerformDashRoutine()
         {isDashing = true;
@@ -99,7 +98,7 @@ namespace Ghostline
             beamRenderer.enabled = false;}
         private void ApplyFreeLook(float deltaTime)
         {if (lookInput.sqrMagnitude < 0.0001f) return;
-            float yawDelta = lookInput.x * lookSensitivity * Time.deltaTime;
+            float yawDelta = lookInput.x * lookSensitivity * deltaTime;
             playerRigidbody.MoveRotation(playerRigidbody.rotation * Quaternion.Euler(0f, yawDelta, 0f));
             if (cameraTransform == null) return;
             currentPitch = Mathf.Clamp(currentPitch - lookInput.y * lookSensitivity * Time.deltaTime, minPitchAngle, maxPitchAngle);

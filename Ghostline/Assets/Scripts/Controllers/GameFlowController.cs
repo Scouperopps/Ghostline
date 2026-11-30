@@ -80,7 +80,7 @@ namespace Ghostline
         {
             if (playerController != null) playerController.SetPausedState(paused);
             if (ghostControllers == null) return;
-            for (int i = 0; 1 < ghostControllers.Length; i++)
+            for (int i = 0; i < ghostControllers.Length; i++)
             {
                 if (ghostControllers[i] != null) ghostControllers[i].SetPausedState(paused);
             }

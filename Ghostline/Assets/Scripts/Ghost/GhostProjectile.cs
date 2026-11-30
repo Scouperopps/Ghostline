@@ -27,8 +27,9 @@ namespace Ghostline
             projectileRigidbody.linearVelocity = Vector3.zero;
         }
 
-        private void OntriggerEnter(Collider other)
+        private void OnTriggerEnter(Collider other)
         {
+            if (other.GetComponentInParent<GhostEntityController>() != null) return;
             if (other.TryGetComponent(out IDamageReceiver receiver)) receiver.ReceiveDamage(damageAmount);
             ReturnToPool();
         }
