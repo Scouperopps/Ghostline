@@ -3,6 +3,7 @@ using System.Collections;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Ghostline
 {
@@ -13,6 +14,9 @@ namespace Ghostline
         [SerializeField] private PlayerController playerController;
         [SerializeField] private GhostEntityController[] ghostControllers;
         [SerializeField] private SectorProgressionController sectorProgression;
+        [SerializeField] private GameObject loadingPanel;
+        [SerializeField] private Slider loadingBar;
+        [SerializeField] private float minLoadSeconds;
 
         public event Action<bool> PauseStateChanged;
         public event Action GameOverTriggered;
@@ -106,8 +110,18 @@ namespace Ghostline
 
         private IEnumerator LoadSceneRoutine(string targetScene)
         {
+            if (loadingPanel != null) loadingPanel.SetActive(true);
             AsyncOperation loadOperation = SceneManager.LoadSceneAsync(targetScene);
-            while (loadOperation != null && !loadOperation.isDone) yield return null;
+            if (loadOperation == null) yield break;
+            loadOperation.allowSceneActivation = false;
+            float elapsed = 0f;
+            while (loadOperation.progress < 0.9f)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                if (loadingBar != null) loadingBar.value = Mathf.Clamp01(Mathf.Min(loadOperation.progress / 0.9f, minLoadSeconds));
+                yield return null;
+            }
+            loadOperation.allowSceneActivation = true;
         }
     }
 }

@@ -60,6 +60,9 @@ namespace Ghostline
             englishDictionary["MUSIC_VOLUME"] = "MUSIC VOLUME";
             englishDictionary["SFX_VOLUME"] = "SFX VOLUME";
             englishDictionary["LANGUAGE"] = "LANGUAGE";
+            englishDictionary["PAUSE"] = "PAUSED";
+            englishDictionary["LOADING"] = "LOADING...";
+            englishDictionary["BACK"] = "BACK";
 
             spanishDictionary["START_GAME"] = "INICIAR JUEGO";
             spanishDictionary["SETTINGS"] = "CONFIGURACIÓN";
@@ -73,6 +76,9 @@ namespace Ghostline
             spanishDictionary["MUSIC_VOLUME"] = "VOLUMEN DE MÚSICA";
             spanishDictionary["SFX_VOLUME"] = "VOLUMEN DE EFECTOS DE SONIDO";
             spanishDictionary["LANGUAGE"] = "IDIOMA";
+            spanishDictionary["PAUSE"] = "PAUSA";
+            spanishDictionary["LOADING"] = "CARGANDO...";
+            spanishDictionary["BACK"] = "ATRÁS";
 
         }
     }
