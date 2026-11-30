@@ -73,14 +73,14 @@ namespace Ghostline
             Transform muzzle = aimOrigin != null ? aimOrigin : transform;
             Vector3 origin = muzzle.position;
             Vector3 direction = muzzle.forward;
-            Vector3 endPoint = origin + direction * beamDamage;
+            Vector3 endPoint = origin + direction * beamRange;
             if (Physics.Raycast(origin, direction, out RaycastHit hitInfo, beamRange))
             {endPoint = hitInfo.point;
             if (hitInfo.collider.TryGetComponent(out IDamageReceiver target)) target.ReceiveDamage(beamDamage);}
             StartCoroutine(RenderBeamRoutine(origin, endPoint));}
         private IEnumerator PerformDashRoutine()
         {isDashing = true;
-            Vector3 dashDirection = new Vector3(moveInput.x, 0f, moveInput.y).normalized;
+            Vector3 dashDirection = (transform.right * moveInput.x + transform.forward * moveInput.y).normalized;
             if (dashDirection.sqrMagnitude < 0.01f) dashDirection = transform.forward;
             playerRigidbody.AddForce(dashDirection * dashImpulse, ForceMode.VelocityChange);
             yield return new WaitForSeconds(dashDuration);
@@ -101,7 +101,7 @@ namespace Ghostline
             float yawDelta = lookInput.x * lookSensitivity * deltaTime;
             playerRigidbody.MoveRotation(playerRigidbody.rotation * Quaternion.Euler(0f, yawDelta, 0f));
             if (cameraTransform == null) return;
-            currentPitch = Mathf.Clamp(currentPitch - lookInput.y * lookSensitivity * Time.deltaTime, minPitchAngle, maxPitchAngle);
+            currentPitch = Mathf.Clamp(currentPitch - lookInput.y * lookSensitivity * deltaTime, minPitchAngle, maxPitchAngle);
             cameraTransform.localRotation = Quaternion.Euler(currentPitch, 0f, 0f);}
     }
 }

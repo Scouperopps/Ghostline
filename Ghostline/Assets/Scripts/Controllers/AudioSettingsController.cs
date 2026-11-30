@@ -28,7 +28,7 @@ namespace Ghostline
             float clamped = Mathf.Clamp(linearVolume, 0.0001f, 1f);
             float decibels = Mathf.Log10(clamped) * 20f;
             if (targetMixer != null) targetMixer.SetFloat(musicVolumeParameter,decibels);
-            if (musicSource != null) musicSource.volume = clamped;
+            // if (musicSource != null) musicSource.volume = clamped;
             PlayerPrefs.SetFloat(musicVolumeParameter, clamped);
         }
 
@@ -37,7 +37,7 @@ namespace Ghostline
             float clamped = Mathf.Clamp(linearVolume, 0.0001f, 1f);
             float decibels = Mathf.Log10(clamped) * 20f;
             if(targetMixer != null) targetMixer.SetFloat(sfxVolumeParameter, decibels);
-            if(sfxSource != null) sfxSource.volume = clamped;
+            // if(sfxSource != null) sfxSource.volume = clamped;
             PlayerPrefs.SetFloat(sfxVolumeParameter, clamped);
         }
 

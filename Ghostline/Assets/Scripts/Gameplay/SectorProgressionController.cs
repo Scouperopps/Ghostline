@@ -58,8 +58,7 @@ namespace Ghostline
         private void HandleGhostBanished(GhostEntityController ghost)
         {
             UnlockNextBarrier();
-            AdvanceHuntCheckpoint();
-            EvaluateSectorCompletion();
+            CollectFragment();
         }
 
         private void AdvanceHuntCheckpoint()

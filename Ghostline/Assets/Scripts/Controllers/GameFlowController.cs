@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -67,12 +66,14 @@ namespace Ghostline
 
         public void TogglePauseState()
         {
+            Debug.Log("TogglePauseState llamado | isGameEnded: " + isGameEnded);
             if(isGameEnded) return;
             SetPauseState(!isPaused);
         }
 
         public void SetPauseState(bool paused)
         {
+            Debug.Log("2. SetPauseState: " + paused);
             if (isGameEnded) return;
             isPaused = paused;
             Time.timeScale = 1f;
@@ -118,7 +119,7 @@ namespace Ghostline
             while (loadOperation.progress < 0.9f)
             {
                 elapsed += Time.unscaledDeltaTime;
-                if (loadingBar != null) loadingBar.value = Mathf.Clamp01(Mathf.Min(loadOperation.progress / 0.9f, minLoadSeconds));
+                if (loadingBar != null) loadingBar.value = Mathf.Clamp01(Mathf.Min(loadOperation.progress / 0.9f, elapsed/ minLoadSeconds));
                 yield return null;
             }
             loadOperation.allowSceneActivation = true;

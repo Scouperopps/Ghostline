@@ -53,12 +53,12 @@ namespace Ghostline
         }
         public void SetPausedState(bool paused)
         {isPaused = paused;
-            if (isPaused) ghostRigidbody.linearVelocity = Vector3.zero;}
+            if (isPaused && ghostRigidbody != null) ghostRigidbody.linearVelocity = Vector3.zero;}
         public void ReceiveDamage(float damageAmount)
         {if(currentHealth <= 0f) return;
             if (!isRevealed && currentState == GhostBehaviourState.Stalk) return;
             currentHealth = Mathf.Max(0f, currentHealth - damageAmount);
-            if (currentHealth <= 0f) GhostBanished?.Invoke(this); gameObject.SetActive(false); return;
+            if (currentHealth <= 0f) {GhostBanished?.Invoke(this); gameObject.SetActive(false); return;} 
             if (currentState == GhostBehaviourState.Stalk) SwitchState(GhostBehaviourState.Combat);}
         private void SwitchState(GhostBehaviourState nextState)
         {currentState = nextState;

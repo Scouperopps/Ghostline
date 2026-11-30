@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace Ghostline
@@ -20,6 +21,8 @@ namespace Ghostline
         [SerializeField] private TMP_Text progressLabel;
         [SerializeField] private Slider musicSlider;
         [SerializeField] private Slider sfxSlider;
+        [SerializeField] private PlayerController playerController;
+        [SerializeField] private Slider healthSlider;
 
         private void OnEnable()
         {
@@ -65,6 +68,10 @@ namespace Ghostline
         private void UpdateFragmentProgress(int collected, int required)
         {
             if (progressLabel != null) progressLabel.text = collected + " / " + required;
+        }
+        private void UpdateHealth(float normalized)
+        {
+            if (healthSlider != null) healthSlider.value = normalized;
         }
 
         private void SetPanelActive(GameObject targetPanel, bool active)
