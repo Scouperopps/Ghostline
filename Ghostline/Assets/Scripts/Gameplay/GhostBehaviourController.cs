@@ -90,8 +90,8 @@ namespace Ghostline
 
         private void FireProjectileAndReveal()
         {if (projectilePrefab == null || firePoint == null) return;
-            GameObject projectile = ObjectPoolManager.Instance != null
-                ? ObjectPoolManager.Instance.Borrow(projectilePrefab) : Instantiate(projectilePrefab);
+            GameObject projectile = ProjectilePoolManager.Instance != null
+                ? ProjectilePoolManager.Instance.BorrowProjectile(firePoint.position, firePoint.rotation) : Instantiate(projectilePrefab);
                 projectile.transform.SetPositionAndRotation(firePoint.position, firePoint.rotation);
                 StartCoroutine(TemporaryRevealRoutine());}
 

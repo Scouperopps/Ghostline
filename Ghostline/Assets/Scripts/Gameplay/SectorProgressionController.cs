@@ -11,14 +11,15 @@ namespace Ghostline
         [SerializeField] private List<GhostEntityController> sectorGhosts = new List<GhostEntityController>();
         [SerializeField] private List<Transform> huntCheckpoints = new List<Transform>();
 
-        public event Action<int> FragmentProgressUpdated;
+        public event Action<int, int> FragmentProgressUpdated;
         public event Action<int> BarrierUnlocked;
         public event Action<Transform> HuntCheckpointAdvanced;
         public event Action SectorCleared;
 
         private int collectedFragments;
-        private int currentBarrierCount;
+        // private int currentBarrierCount;
         private int currentHuntIndex;
+        private int unlockedBarrierCount;
 
         private void OnEnable()
         {
@@ -71,7 +72,7 @@ namespace Ghostline
 
         private void EvaluateSectorCompletion()
         {
-            bool allFragmentsCollected = collectionFragments >= requiredFragments;
+            bool allFragmentsCollected = collectedFragments >= requiredFragments;
             bool allBarriersOpened = unlockedBarrierCount >= sectorBarriers.Count;
             if (allFragmentsCollected && allBarriersOpened) SectorCleared?.Invoke();
         }
