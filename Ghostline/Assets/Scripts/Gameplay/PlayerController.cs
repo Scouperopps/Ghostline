@@ -22,6 +22,7 @@ namespace Ghostline
         [SerializeField] private float lookSensitivity = 140f;
         [SerializeField] private float minPitchAngle = -65f;
         [SerializeField] private float maxPitchAngle = 75f;
+        [SerializeField] private AudioSettingsController audioController;
         public event Action<float> HealthChanged;
         public event Action PauseRequested;
         public event Action PlayerDefeated;
@@ -70,6 +71,7 @@ namespace Ghostline
             if (currentHealth <= 0f) PlayerDefeated?.Invoke();}
         private void FireBeamWeapon()
         {nextFireTime = Time.time + beamCooldown;
+            if (audioController != null) audioController.PlayBeamShotSound();
             Transform muzzle = aimOrigin != null ? aimOrigin : transform;
             Vector3 origin = muzzle.position;
             Vector3 direction = muzzle.forward;
