@@ -1,7 +1,6 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace Ghostline
@@ -26,6 +25,9 @@ namespace Ghostline
 
         private void OnEnable()
         {
+            SectorProgressionController foundSector = FindFirstObjectByType<SectorProgressionController>();
+            if (playerController != null) playerController.HealthChanged += UpdateHealth;
+            if (foundSector != null) sectorProgression = foundSector;
             if (flowController != null)
             {
                 flowController.PauseStateChanged += HandlePauseStateChanged;
@@ -38,6 +40,7 @@ namespace Ghostline
         }
         private void OnDisable()
         {
+            if (playerController != null) playerController.HealthChanged -= UpdateHealth;
             if (flowController != null)
             {
                 flowController.PauseStateChanged -= HandlePauseStateChanged;

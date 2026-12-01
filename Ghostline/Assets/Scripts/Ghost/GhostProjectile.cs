@@ -14,6 +14,7 @@ namespace Ghostline
         private Coroutine lifetimeRoutine;
         
         private void Awake() => projectileRigidbody = GetComponent<Rigidbody>();
+        private void FixedUpdate() => projectileRigidbody.linearVelocity = GhostEntityController.AnyPaused ? Vector3.zero : transform.forward * projectileSpeed;
 
         private void OnEnable()
         {

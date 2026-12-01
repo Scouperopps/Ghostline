@@ -23,11 +23,9 @@ namespace Ghostline
 
         private void OnEnable()
         {
-            foreach (GhostEntityController ghost in sectorGhosts)
-            {
-                if (ghost != null) ghost.GhostBanished += HandleGhostBanished;
-            }
-            
+            sectorGhosts = new List<GhostEntityController>(FindObjectsByType<GhostEntityController>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            requiredFragments = sectorGhosts.Count;
+            foreach (GhostEntityController ghost in sectorGhosts) ghost.GhostBanished += HandleGhostBanished;      
         }
 
         private void OnDisable()
@@ -37,6 +35,9 @@ namespace Ghostline
                 if (ghost != null) ghost.GhostBanished -= HandleGhostBanished;
             }
         }
+
+        private void Start() => FragmentProgressUpdated?.Invoke(collectedFragments, requiredFragments);
+
 
         public void CollectFragment()
         {
@@ -73,7 +74,7 @@ namespace Ghostline
         {
             bool allFragmentsCollected = collectedFragments >= requiredFragments;
             bool allBarriersOpened = unlockedBarrierCount >= sectorBarriers.Count;
-            if (allFragmentsCollected && allBarriersOpened) SectorCleared?.Invoke();
+            if (collectedFragments >= requiredFragments) SectorCleared?.Invoke();
         }
     }
 }

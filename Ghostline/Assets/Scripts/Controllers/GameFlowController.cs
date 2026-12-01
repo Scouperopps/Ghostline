@@ -26,6 +26,10 @@ namespace Ghostline
 
         private void OnEnable()
         {
+
+            ghostControllers = FindObjectsByType<GhostEntityController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            SectorProgressionController foundSector = FindFirstObjectByType<SectorProgressionController>();
+            if (foundSector != null) sectorProgression = foundSector;
             if (playerController != null)
             {
                 playerController.PauseRequested += TogglePauseState;
@@ -66,14 +70,12 @@ namespace Ghostline
 
         public void TogglePauseState()
         {
-            Debug.Log("TogglePauseState llamado | isGameEnded: " + isGameEnded);
             if(isGameEnded) return;
             SetPauseState(!isPaused);
         }
 
         public void SetPauseState(bool paused)
         {
-            Debug.Log("2. SetPauseState: " + paused);
             if (isGameEnded) return;
             isPaused = paused;
             Time.timeScale = 1f;
@@ -116,10 +118,10 @@ namespace Ghostline
             if (loadOperation == null) yield break;
             loadOperation.allowSceneActivation = false;
             float elapsed = 0f;
-            while (loadOperation.progress < 0.9f)
+            while (loadOperation.progress < 0.9f || elapsed < minLoadSeconds)
             {
                 elapsed += Time.unscaledDeltaTime;
-                if (loadingBar != null) loadingBar.value = Mathf.Clamp01(Mathf.Min(loadOperation.progress / 0.9f, elapsed/ minLoadSeconds));
+                if (loadingBar != null) loadingBar.value = Mathf.Clamp01(Mathf.Min(loadOperation.progress / 0.9f, elapsed/ Mathf.Max(minLoadSeconds, 0.01f)));
                 yield return null;
             }
             loadOperation.allowSceneActivation = true;

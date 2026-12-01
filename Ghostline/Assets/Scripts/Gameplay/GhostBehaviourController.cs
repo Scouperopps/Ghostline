@@ -1,12 +1,9 @@
 using System;
 using System.Collections;
 using UnityEngine;
-
 namespace Ghostline
 {
-    public enum GhostBehaviourState
-    {Stalk, Combat}
-
+    public enum GhostBehaviourState { Stalk, Combat }
     [RequireComponent(typeof(Rigidbody))]
     public class GhostEntityController : MonoBehaviour, IDamageReceiver
     {
@@ -17,86 +14,100 @@ namespace Ghostline
         [SerializeField] private float maxHealth = 120f;
         [SerializeField] private float stalkSpeed = 3.5f;
         [SerializeField] private float combatSpeed = 6f;
-        [SerializeField] private float chargeForce = 18f;
+        [SerializeField] private float stopDistance = 3f;
+        [SerializeField] private float provokeDistance = 2f;
+        [SerializeField] private float contactDamage = 15f;
         [SerializeField] private float combatBurstDuration = 20f;
         [SerializeField] private float revealAfterShotDuration = 2.5f;
         [SerializeField] private float debrisPushForce = 12f;
+        public static bool AnyPaused { get; private set; }
         public event Action<GhostEntityController> GhostBanished;
-        public event Action<GhostBehaviourState> StateChanged;
         private Rigidbody ghostRigidbody;
         private GhostBehaviourState currentState;
         private float currentHealth;
         private bool isPaused;
-        private bool isRevealed;
         private void Awake()
-        {ghostRigidbody = GetComponent<Rigidbody>();
+        {
+            ghostRigidbody = GetComponent<Rigidbody>();
+            ghostRigidbody.useGravity = false; ghostRigidbody.isKinematic = false;
+            ghostRigidbody.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            ghostRigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+            foreach (Collider ghostCollider in GetComponents<Collider>()) ghostCollider.isTrigger = true;
+            PlayerController player = FindFirstObjectByType<PlayerController>();
+            if (player != null) targetPlayer = player.transform;
             currentHealth = maxHealth;
+            AnyPaused = false;
             SetVisibility(false);
-            StartCoroutine(RunBehaviourLoopRoutine());}
+        }
+        private void OnEnable() => StartCoroutine(RunBehaviourLoopRoutine());
         private void FixedUpdate()
-        {if (isPaused || targetPlayer == null) return;
+        {
+            if (isPaused || targetPlayer == null) return;
             Vector3 toTarget = targetPlayer.position - transform.position;
+            float heightError = toTarget.y;
             toTarget.y = 0f;
-            if (toTarget.sqrMagnitude < 1f)
-            {ghostRigidbody.linearVelocity = new Vector3(0f, ghostRigidbody.linearVelocity.y, 0f); return;}
+            if (toTarget.sqrMagnitude < 0.01f) return;
+            bool combat = currentState == GhostBehaviourState.Combat;
+            if (!combat && toTarget.magnitude < provokeDistance) { SwitchState(GhostBehaviourState.Combat); combat = true; }
+            bool charging = combat && Mathf.Repeat(Time.time, 4f) < 0.8f;
+            float speed = charging ? combatSpeed * 2.5f : (combat ? combatSpeed : stalkSpeed);
+            if (toTarget.magnitude <= stopDistance && !charging) speed = 0f;
             Vector3 direction = toTarget.normalized;
-            float speed = currentState == GhostBehaviourState.Combat ? combatSpeed : stalkSpeed;
-            ghostRigidbody.linearVelocity = new Vector3(direction.x * speed, ghostRigidbody.linearVelocity.y, direction.z * speed);
-            ghostRigidbody.MoveRotation(Quaternion.LookRotation(direction));}
+            ghostRigidbody.MoveRotation(Quaternion.LookRotation(direction));
+            float climb = Mathf.Clamp(heightError * 3f, -4f, 4f);
+            ghostRigidbody.linearVelocity = new Vector3(direction.x * speed, climb, direction.z * speed);
+        }
         private void OnTriggerEnter(Collider other)
         {
-            if (other.attachedRigidbody != null && !other.CompareTag("Player"))
-            {
-                Vector3 pushDirection = (other.transform.position - transform.position).normalized + Vector3.up * 0.25f;
-                other.attachedRigidbody.AddForce(pushDirection * debrisPushForce, ForceMode.Impulse);
-            }
+            PlayerController player = other.GetComponentInParent<PlayerController>();
+            if (player != null) { if (currentState == GhostBehaviourState.Combat) player.ReceiveDamage(contactDamage); return; }
+            Rigidbody body = other.attachedRigidbody;
+            if (body == null || body.GetComponent<GhostProjectile>() != null) return;
+            Vector3 push = (other.transform.position - transform.position).normalized + Vector3.up * 0.25f;
+            body.AddForce(push * debrisPushForce, ForceMode.Impulse);
         }
         public void SetPausedState(bool paused)
-        {isPaused = paused;
-            if (isPaused && ghostRigidbody != null) ghostRigidbody.linearVelocity = Vector3.zero;}
+        {
+            isPaused = AnyPaused = paused;
+            if (paused && ghostRigidbody != null) ghostRigidbody.linearVelocity = Vector3.zero;
+        }
         public void ReceiveDamage(float damageAmount)
-        {if(currentHealth <= 0f) return;
-            if (!isRevealed && currentState == GhostBehaviourState.Stalk) return;
+        {
+            if (currentHealth <= 0f || isPaused) return;
             currentHealth = Mathf.Max(0f, currentHealth - damageAmount);
-            if (currentHealth <= 0f) {GhostBanished?.Invoke(this); gameObject.SetActive(false); return;} 
-            if (currentState == GhostBehaviourState.Stalk) SwitchState(GhostBehaviourState.Combat);}
-        private void SwitchState(GhostBehaviourState nextState)
-        {currentState = nextState;
-            SetVisibility(currentState == GhostBehaviourState.Combat);
-            StateChanged?.Invoke(currentState);}
-        private void SetVisibility(bool visible)
-        {isRevealed = visible;
-            if (ghostRenderer != null) ghostRenderer.enabled = visible;}
+            if (currentHealth <= 0f) { GhostBanished?.Invoke(this); gameObject.SetActive(false); return; }
+            if (currentState == GhostBehaviourState.Stalk) SwitchState(GhostBehaviourState.Combat);
+        }
+        private void SwitchState(GhostBehaviourState nextState) { currentState = nextState; SetVisibility(nextState == GhostBehaviourState.Combat); }
+        private void SetVisibility(bool visible) { if (ghostRenderer != null) ghostRenderer.enabled = visible; }
         private IEnumerator RunBehaviourLoopRoutine()
-        {while (currentHealth > 0f)
-            {yield return new WaitWhile(() => isPaused);
-                if (currentState == GhostBehaviourState.Stalk)
-                {yield return new WaitForSeconds(3.5f);
-                    FireProjectileAndReveal();}
-                else
-                {float elapsedCombat = 0f;
-                    while (elapsedCombat < combatBurstDuration && currentState == GhostBehaviourState.Combat)
-                    {yield return new WaitWhile(() => isPaused);
-                        FireProjectileAndReveal();
-                        yield return new WaitForSeconds(1.2f);
-                        ExecuteChargeImpulse();
-                        yield return new WaitForSeconds(1.3f);
-                        elapsedCombat += 2.5f;}
-                    SwitchState(GhostBehaviourState.Stalk);}}}
+        {
+            float combatElapsed = 0f;
+            while (currentHealth > 0f)
+            {
+                bool combat = currentState == GhostBehaviourState.Combat;
+                float waitTime = combat ? 1.5f : 3.5f;
+                yield return new WaitForSeconds(waitTime);
+                yield return new WaitWhile(() => isPaused);
+                FireProjectileAndReveal();
+                if (!combat) { combatElapsed = 0f; continue; }
+                combatElapsed += waitTime;
+                if (combatElapsed >= combatBurstDuration) SwitchState(GhostBehaviourState.Stalk);
+            }
+        }
         private void FireProjectileAndReveal()
-        {if (projectilePrefab == null || firePoint == null) return;
-            if (ProjectilePoolManager.Instance != null)
-                ProjectilePoolManager.Instance.BorrowProjectile(firePoint.position, firePoint.rotation);
-            else Instantiate(projectilePrefab, firePoint.position, firePoint.rotation);
-            StartCoroutine(TemporaryRevealRoutine());}
-        private void ExecuteChargeImpulse()
-        {if (targetPlayer == null) return;
-            Vector3 direction = targetPlayer.position - transform.position;
-            direction.y = 0f;
-            ghostRigidbody.AddForce(direction.normalized * chargeForce, ForceMode.Impulse);}
+        {
+            if (projectilePrefab == null || firePoint == null) return;
+            Quaternion aim = targetPlayer != null ? Quaternion.LookRotation(targetPlayer.position - firePoint.position) : firePoint.rotation;
+            if (ProjectilePoolManager.Instance != null) ProjectilePoolManager.Instance.BorrowProjectile(firePoint.position, aim);
+            else Instantiate(projectilePrefab, firePoint.position, aim);
+            StartCoroutine(TemporaryRevealRoutine());
+        }
         private IEnumerator TemporaryRevealRoutine()
-        {SetVisibility(true);
+        {
+            SetVisibility(true);
             yield return new WaitForSeconds(revealAfterShotDuration);
-            if (currentState == GhostBehaviourState.Stalk) SetVisibility(false);}
+            if (currentState == GhostBehaviourState.Stalk) SetVisibility(false);
+        }
     }
 }
