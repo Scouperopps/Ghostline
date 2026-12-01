@@ -9,6 +9,7 @@ namespace Ghostline
         English, Spanish
     }
 
+    [DefaultExecutionOrder(-100)]
     public class LocalizationManager : MonoBehaviour
     {
         public static LocalizationManager Instance {get; private set;}
@@ -63,6 +64,8 @@ namespace Ghostline
             englishDictionary["PAUSE"] = "PAUSED";
             englishDictionary["LOADING"] = "LOADING...";
             englishDictionary["BACK"] = "BACK";
+            englishDictionary["CREDITS_TEXT"] = "Ghostline\nDeveloped by Diego\nUniversidad Amerike - 2027-A";
+            englishDictionary["GAME_TITLE"] = "GHOSTLINE";
 
             spanishDictionary["START_GAME"] = "INICIAR JUEGO";
             spanishDictionary["SETTINGS"] = "CONFIGURACIÓN";
@@ -79,6 +82,8 @@ namespace Ghostline
             spanishDictionary["PAUSE"] = "PAUSA";
             spanishDictionary["LOADING"] = "CARGANDO...";
             spanishDictionary["BACK"] = "ATRÁS";
+            spanishDictionary["CREDITS_TEXT"] = "Ghostline\nDesarrollado por Diego\nUniversidad Amerike - 2027-A";
+            spanishDictionary["GAME_TITLE"] = "GHOSTLINE";
 
         }
     }
